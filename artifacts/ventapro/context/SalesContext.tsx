@@ -61,14 +61,15 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const addSale = useCallback(async (sale: Omit<Sale, 'id'>) => {
-    const newSale: Sale = { ...sale, id: createSaleId() };
-    setSales((currentSales) => {
-      const nextSales = [newSale, ...currentSales];
-      void AsyncStorage.setItem(SALES_STORAGE_KEY, JSON.stringify(nextSales));
-      return nextSales;
-    });
-  }, []);
+  const addSale = useCallback(
+    async (sale: Omit<Sale, 'id'>) => {
+      const newSale: Sale = { ...sale, id: createSaleId() };
+      const nextSales = [newSale, ...sales];
+      await AsyncStorage.setItem(SALES_STORAGE_KEY, JSON.stringify(nextSales));
+      setSales(nextSales);
+    },
+    [sales],
+  );
 
   const value = useMemo(
     () => ({ sales, products: PRODUCTS, isHydrated, addSale }),

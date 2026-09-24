@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, AppScreen, Field, PageHeader, ProductChoice, SectionLabel } from '@/components/Ui';
-import { getTodayIso, useSales } from '@/context/SalesContext';
+import { formatDate, getTodayIso, type ProductId, useSales } from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 function parseDate(value: string) {
@@ -25,16 +25,26 @@ function parseDate(value: string) {
 export default function RegisterSaleScreen() {
   const colors = useColors();
   const styles = makeStyles(colors);
-  const { products, addSale } = useSales();
-  const [productId, setProductId] = useState(products[0].id);
+  const { products, addSale, isHydrated } = useSales();
+  const [productId, setProductId] = useState<ProductId | null>(null);
   const [date, setDate] = useState(() => {
     const [year, month, day] = getTodayIso().split('-');
     return `${day}/${month}/${year}`;
   });
   const [quantity, setQuantity] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [savedSale, setSavedSale] = useState<{
+    productId: ProductId;
+    date: string;
+    quantity: number;
+  } | null>(null);
 
   async function handleSave() {
+    if (!productId) {
+      Alert.alert('Selecciona un producto', 'Elige Producto 1 o Producto 2 para continuar.');
+      return;
+    }
+
     const parsedDate = parseDate(date);
     const parsedQuantity = Number(quantity.replace(',', '.'));
 
@@ -48,9 +58,45 @@ export default function RegisterSaleScreen() {
     }
 
     setIsSaving(true);
-    await addSale({ productId, date: parsedDate, quantity: parsedQuantity });
-    setIsSaving(false);
-    router.replace('/history');
+    try {
+      await addSale({ productId, date: parsedDate, quantity: parsedQuantity });
+      setSavedSale({ productId, date: parsedDate, quantity: parsedQuantity });
+    } catch {
+      Alert.alert('No se pudo guardar', 'Intenta nuevamente para registrar la venta.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (savedSale) {
+    const savedProduct = products.find((product) => product.id === savedSale.productId);
+    return (
+      <AppScreen scroll={false} contentStyle={styles.successScreen}>
+        <View style={styles.successCard}>
+          <View style={styles.successIcon}>
+            <Text style={styles.successCheck}>✓</Text>
+          </View>
+          <Text style={styles.successTitle}>Venta registrada</Text>
+          <Text style={styles.successDescription}>
+            La venta de {savedProduct?.name ?? 'tu producto'} quedó guardada correctamente.
+          </Text>
+          <View style={styles.successSummary}>
+            <Text style={styles.summaryText}>
+              {formatDate(savedSale.date)} · {savedSale.quantity} {savedSale.quantity === 1 ? 'unidad' : 'unidades'}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.successActions}>
+          <ActionButton icon="home" label="Volver al inicio" onPress={() => router.replace('/')} />
+          <ActionButton
+            icon="list"
+            label="Ver historial"
+            onPress={() => router.replace('/history')}
+            variant="secondary"
+          />
+        </View>
+      </AppScreen>
+    );
   }
 
   return (
@@ -93,9 +139,9 @@ export default function RegisterSaleScreen() {
 
       <View style={styles.bottomAction}>
         <ActionButton
-          disabled={isSaving}
+          disabled={isSaving || !isHydrated}
           icon="check"
-          label={isSaving ? 'Guardando…' : 'Guardar venta'}
+          label={!isHydrated ? 'Preparando…' : isSaving ? 'Guardando…' : 'Guardar venta'}
           onPress={() => void handleSave()}
         />
         <Text style={styles.helper}>La venta quedará guardada en este dispositivo.</Text>
@@ -111,5 +157,36 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     productList: { gap: 10 },
     bottomAction: { gap: 11, marginTop: 34 },
     helper: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 12, textAlign: 'center' },
+    successScreen: { justifyContent: 'center' },
+    successCard: {
+      alignItems: 'center',
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+      borderRadius: 20,
+      borderWidth: 1,
+      paddingHorizontal: 24,
+      paddingVertical: 30,
+    },
+    successIcon: {
+      alignItems: 'center',
+      backgroundColor: colors.secondary,
+      borderRadius: 30,
+      height: 60,
+      justifyContent: 'center',
+      width: 60,
+    },
+    successCheck: { color: colors.primary, fontFamily: 'Inter_700Bold', fontSize: 30 },
+    successTitle: { color: colors.foreground, fontFamily: 'Inter_700Bold', fontSize: 22, marginTop: 17 },
+    successDescription: {
+      color: colors.mutedForeground,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 14,
+      lineHeight: 21,
+      marginTop: 8,
+      textAlign: 'center',
+    },
+    successSummary: { backgroundColor: colors.accent, borderRadius: 10, marginTop: 19, paddingHorizontal: 13, paddingVertical: 9 },
+    summaryText: { color: colors.accentForeground, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+    successActions: { gap: 11, marginTop: 22 },
   });
 }
