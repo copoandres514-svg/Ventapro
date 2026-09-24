@@ -1,0 +1,72 @@
+Ahora implementa el módulo de análisis estadístico de VentaPro.
+
+IMPORTANTE:
+No cambies el diseño general de la aplicación y no elimines ninguna funcionalidad que ya funciona.
+
+MÉTODO ESTADÍSTICO:
+Utilizar un promedio móvil simple basado en las ventas de los últimos 30 días.
+
+FUNCIONAMIENTO:
+
+1. Para cada producto configurado, obtener las ventas registradas durante los últimos 30 días.
+
+2. Sumar las unidades vendidas de ese producto durante esos 30 días.
+
+3. Calcular el promedio diario:
+
+Promedio diario = Total de unidades vendidas en los últimos 30 días / 30
+
+4. Calcular la proyección para los siguientes 7 días:
+
+Proyección semanal = Promedio diario × 7
+
+5. Redondear el resultado final a un número entero de unidades, ya que no se pueden comprar fracciones de un producto.
+
+6. Realizar el cálculo independientemente para cada producto.
+
+EJEMPLO:
+Si un producto tiene 300 unidades vendidas durante los últimos 30 días:
+
+Promedio diario = 300 / 30 = 10
+
+Proyección de 7 días = 10 × 7 = 70 unidades.
+
+PANTALLA "PROYECCIÓN":
+
+Para cada producto configurado mostrar:
+
+- Nombre del producto
+- Total vendido en los últimos 30 días
+- Promedio diario
+- Proyección para los próximos 7 días
+- Unidades sugeridas para comprar
+
+La pantalla debe ser sencilla y fácil de entender.
+
+MANEJO DE DATOS:
+
+- Utilizar únicamente las ventas almacenadas localmente en VentaPro.
+- Agrupar las ventas por producto.
+- Considerar solamente los registros correspondientes a los últimos 30 días.
+- No utilizar datos externos.
+- No crear datos ficticios automáticamente dentro de la aplicación.
+- Si un producto no tiene suficientes registros para realizar el análisis, mostrar un mensaje indicando que todavía necesita registrar ventas para generar una proyección.
+- No eliminar ni modificar las ventas existentes.
+
+IMPORTANTE SOBRE LA FECHA:
+
+El análisis debe tomar como referencia la fecha actual del dispositivo y considerar los registros de los últimos 30 días.
+
+No contar ventas anteriores al periodo de análisis.
+
+VALIDACIÓN:
+
+Después de implementar la función, realiza una prueba utilizando los registros existentes y verifica que:
+
+- Los datos se agrupen correctamente por producto.
+- El total de ventas sea correcto.
+- El promedio diario sea correcto.
+- La proyección de 7 días sea correcta.
+- El resultado se muestre correctamente en la pantalla Proyección.
+
+No agregues todavía gráficos, porcentajes, inventario, proveedores, precios ni otras funcionalidades.

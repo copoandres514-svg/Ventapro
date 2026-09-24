@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppScreen, PageHeader } from '@/components/Ui';
-import { getConfiguredProducts, isWithinLast30Days, useSales } from '@/context/SalesContext';
+import { calculateProductAnalysis, getConfiguredProducts, useSales } from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 export default function ProjectionScreen() {
@@ -20,15 +20,13 @@ export default function ProjectionScreen() {
           <Feather name="info" size={19} color={colors.primary} />
         </View>
         <Text style={styles.infoText}>
-          La fórmula de proyección se añadirá en la siguiente versión. Tus ventas ya quedan listas para analizar.
+          La proyección usa el promedio diario de las ventas registradas durante los últimos 30 días.
         </Text>
       </View>
 
       <View style={styles.cards}>
         {products.map((product) => {
-          const total = sales
-            .filter((sale) => sale.productId === product.id && isWithinLast30Days(sale.date))
-            .reduce((sum, sale) => sum + sale.quantity, 0);
+          const analysis = calculateProductAnalysis(product.id, sales);
 
           return (
             <View key={product.id} style={styles.productCard}>
@@ -40,19 +38,40 @@ export default function ProjectionScreen() {
               </View>
               <View style={styles.divider} />
               <View style={styles.metricRow}>
-                <Metric label="Últimos 30 días" value={`${total} unid.`} />
-                <Metric label="Próximos 7 días" value="Pendiente" muted />
+                <Metric label="Total · 30 días" value={`${analysis.totalUnits} unid.`} />
+                <Metric
+                  label="Promedio diario"
+                  value={`${formatAverage(analysis.averageDaily)} unid.`}
+                />
+                <Metric
+                  label="Próximos 7 días"
+                  value={analysis.hasSales ? `${analysis.projectedUnits} unid.` : 'Pendiente'}
+                  muted={!analysis.hasSales}
+                />
               </View>
-              <View style={styles.purchaseRow}>
-                <Text style={styles.purchaseLabel}>Cantidad sugerida para comprar</Text>
-                <Text style={styles.purchaseValue}>Pendiente</Text>
-              </View>
+              {analysis.hasSales ? (
+                <View style={styles.purchaseRow}>
+                  <Text style={styles.purchaseLabel}>Unidades sugeridas para comprar</Text>
+                  <Text style={styles.purchaseValue}>{analysis.projectedUnits} unid.</Text>
+                </View>
+              ) : (
+                <View style={styles.emptyAnalysis}>
+                  <Feather name="clock" size={15} color={colors.mutedForeground} />
+                  <Text style={styles.emptyAnalysisText}>
+                    Registra ventas de este producto para generar una proyección.
+                  </Text>
+                </View>
+              )}
             </View>
           );
         })}
       </View>
     </AppScreen>
   );
+}
+
+function formatAverage(value: number) {
+  return value.toFixed(1).replace('.', ',');
 }
 
 function Metric({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
@@ -104,11 +123,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     },
     productTitle: { color: colors.foreground, fontFamily: 'Inter_700Bold', fontSize: 17 },
     divider: { backgroundColor: colors.border, height: 1, marginVertical: 17 },
-    metricRow: { flexDirection: 'row', gap: 10 },
+    metricRow: { flexDirection: 'row', gap: 8 },
     metric: { flex: 1 },
-    metricLabel: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17 },
-    metricValue: { color: colors.foreground, fontFamily: 'Inter_700Bold', fontSize: 20, marginTop: 4 },
-    metricValueMuted: { color: colors.mutedForeground, fontFamily: 'Inter_600SemiBold', fontSize: 15, marginTop: 8 },
+    metricLabel: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },
+    metricValue: { color: colors.foreground, fontFamily: 'Inter_700Bold', fontSize: 17, marginTop: 5 },
+    metricValueMuted: { color: colors.mutedForeground, fontFamily: 'Inter_600SemiBold', fontSize: 14, marginTop: 8 },
     purchaseRow: {
       alignItems: 'center',
       backgroundColor: colors.accent,
@@ -121,5 +140,16 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     },
     purchaseLabel: { color: colors.accentForeground, flex: 1, fontFamily: 'Inter_500Medium', fontSize: 12 },
     purchaseValue: { color: colors.accentForeground, fontFamily: 'Inter_700Bold', fontSize: 13 },
+    emptyAnalysis: {
+      alignItems: 'center',
+      backgroundColor: colors.muted,
+      borderRadius: 11,
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 17,
+      paddingHorizontal: 12,
+      paddingVertical: 11,
+    },
+    emptyAnalysisText: { color: colors.mutedForeground, flex: 1, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17 },
   });
 }

@@ -149,3 +149,24 @@ export function isWithinLast30Days(isoDate: string) {
   daysAgo.setDate(today.getDate() - 29);
   return date >= daysAgo && date <= today;
 }
+
+export type ProductAnalysis = {
+  totalUnits: number;
+  averageDaily: number;
+  projectedUnits: number;
+  hasSales: boolean;
+};
+
+export function calculateProductAnalysis(productId: ProductId, sales: Sale[]): ProductAnalysis {
+  const totalUnits = sales
+    .filter((sale) => sale.productId === productId && isWithinLast30Days(sale.date))
+    .reduce((sum, sale) => sum + sale.quantity, 0);
+  const averageDaily = totalUnits / 30;
+
+  return {
+    totalUnits,
+    averageDaily,
+    projectedUnits: Math.round(averageDaily * 7),
+    hasSales: totalUnits > 0,
+  };
+}
