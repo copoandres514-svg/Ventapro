@@ -1,0 +1,77 @@
+Quiero cargar DATOS DE PRUEBA temporales en VentaPro para verificar completamente el módulo de proyección estadística.
+
+IMPORTANTE:
+- Estos datos son únicamente para pruebas.
+- NO deben reemplazar ni eliminar la funcionalidad actual.
+- NO deben quedar como datos permanentes de la aplicación.
+- No modificar el diseño.
+- No modificar la fórmula estadística que ya está implementada.
+- No agregar nuevas funcionalidades.
+
+DATOS DE PRUEBA:
+
+Cargar 30 días de ventas para cada uno de los siguientes 5 productos:
+
+1. Arroz
+2. Aceite
+3. Azúcar
+4. Huevos
+5. Café
+
+Utilizar exactamente estos datos:
+
+Día | Arroz | Aceite | Azúcar | Huevos | Café
+1 | 8 | 6 | 7 | 12 | 5
+2 | 9 | 7 | 8 | 11 | 6
+3 | 10 | 5 | 7 | 13 | 5
+4 | 8 | 6 | 9 | 12 | 7
+5 | 11 | 8 | 10 | 14 | 6
+6 | 9 | 7 | 8 | 13 | 7
+7 | 10 | 6 | 9 | 15 | 6
+8 | 12 | 9 | 11 | 14 | 8
+9 | 11 | 7 | 10 | 13 | 7
+10 | 10 | 8 | 9 | 16 | 8
+11 | 12 | 9 | 12 | 15 | 9
+12 | 13 | 8 | 11 | 17 | 8
+13 | 11 | 10 | 10 | 16 | 9
+14 | 12 | 9 | 12 | 18 | 8
+15 | 14 | 8 | 13 | 17 | 10
+16 | 13 | 10 | 12 | 19 | 9
+17 | 12 | 11 | 14 | 18 | 10
+18 | 14 | 9 | 13 | 20 | 9
+19 | 13 | 10 | 14 | 19 | 11
+20 | 15 | 12 | 15 | 21 | 10
+21 | 14 | 11 | 14 | 20 | 11
+22 | 13 | 10 | 15 | 22 | 10
+23 | 15 | 12 | 16 | 21 | 12
+24 | 16 | 13 | 15 | 23 | 11
+25 | 14 | 11 | 17 | 22 | 12
+26 | 15 | 12 | 16 | 24 | 11
+27 | 17 | 13 | 18 | 23 | 13
+28 | 16 | 12 | 17 | 25 | 12
+29 | 18 | 14 | 19 | 24 | 14
+30 | 17 | 13 | 18 | 26 | 13
+
+Esto representa exactamente 150 registros de prueba: 30 días × 5 productos.
+
+Después de cargar los datos:
+
+1. Verificar que los 150 registros aparezcan correctamente en Historial.
+2. Verificar que cada producto tenga exactamente 30 registros.
+3. Verificar que la pantalla Proyección utilice esos datos.
+4. Mostrar para cada producto:
+   - Total de unidades de los últimos 30 días.
+   - Promedio diario.
+   - Proyección de los próximos 7 días.
+   - Unidades sugeridas para comprar.
+5. Mantener el cálculo actual basado en el promedio móvil simple de los últimos 30 días.
+6. No modificar la fórmula.
+7. No eliminar los nombres de los cinco productos.
+
+Al terminar, indícame:
+- cuántos registros se cargaron;
+- el total de ventas de cada producto;
+- el promedio diario calculado para cada producto;
+- la proyección de 7 días de cada producto.
+
+No continúes realizando cambios adicionales después de esta prueba.
