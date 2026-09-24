@@ -27,6 +27,7 @@ function RootLayoutNav() {
       <Stack.Screen name="register-sale" />
       <Stack.Screen name="history" />
       <Stack.Screen name="projection" />
+      <Stack.Screen name="configure-products" />
     </Stack>
   );
 }

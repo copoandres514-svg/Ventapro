@@ -57,6 +57,15 @@ export default function HomeScreen() {
       </View>
 
       <Text style={styles.footerNote}>Dos productos. Una vista sencilla.</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Configurar productos"
+        onPress={() => router.push('/configure-products')}
+        style={({ pressed }) => [styles.settingsLink, pressed && styles.pressed]}
+      >
+        <Feather name="settings" size={15} color={colors.mutedForeground} />
+        <Text style={styles.settingsText}>Configurar productos</Text>
+      </Pressable>
     </AppScreen>
   );
 }
@@ -194,5 +203,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       marginTop: 32,
       textAlign: 'center',
     },
+    settingsLink: { alignItems: 'center', flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 17, padding: 7 },
+    settingsText: { color: colors.mutedForeground, fontFamily: 'Inter_500Medium', fontSize: 13 },
   });
 }

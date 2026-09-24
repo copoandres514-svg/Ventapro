@@ -21,12 +21,14 @@ export const PRODUCTS: Product[] = [
 ];
 
 const SALES_STORAGE_KEY = '@ventapro/sales';
+const PRODUCTS_STORAGE_KEY = '@ventapro/products';
 
 type SalesContextValue = {
   sales: Sale[];
   products: Product[];
   isHydrated: boolean;
   addSale: (sale: Omit<Sale, 'id'>) => Promise<void>;
+  saveProducts: (nextProducts: Product[]) => Promise<void>;
 };
 
 const SalesContext = createContext<SalesContextValue | null>(null);
@@ -37,21 +39,50 @@ function createSaleId() {
 
 export function SalesProvider({ children }: { children: React.ReactNode }) {
   const [sales, setSales] = useState<Sale[]>([]);
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
-    AsyncStorage.getItem(SALES_STORAGE_KEY)
-      .then((storedSales) => {
-        if (!isMounted || !storedSales) return;
-        try {
+    Promise.all([AsyncStorage.getItem(SALES_STORAGE_KEY), AsyncStorage.getItem(PRODUCTS_STORAGE_KEY)])
+      .then(([storedSales, storedProducts]) => {
+        if (!isMounted) return;
+
+        if (storedSales) {
+          try {
           const parsedSales = JSON.parse(storedSales) as Sale[];
           if (Array.isArray(parsedSales)) setSales(parsedSales);
-        } catch {
-          // Invalid local data is ignored so the app can still open.
+          } catch {
+            // Invalid local data is ignored so the app can still open.
+          }
+        }
+
+        if (storedProducts) {
+          try {
+            const parsedProducts = JSON.parse(storedProducts) as Product[];
+            const storedNames = new Map(
+              Array.isArray(parsedProducts)
+                ? parsedProducts.map((product) => [product.id, product.name])
+                : [],
+            );
+            const hasTwoProductNames = PRODUCTS.every(
+              (product) => typeof storedNames.get(product.id) === 'string',
+            );
+            if (hasTwoProductNames) {
+              setProducts(
+                PRODUCTS.map((product) => ({
+                  ...product,
+                  name: storedNames.get(product.id)?.trim() || product.name,
+                })),
+              );
+            }
+          } catch {
+            // Invalid product names fall back to the two default names.
+          }
         }
       })
+      .catch(() => undefined)
       .finally(() => {
         if (isMounted) setIsHydrated(true);
       });
@@ -71,9 +102,14 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
     [sales],
   );
 
+  const saveProducts = useCallback(async (nextProducts: Product[]) => {
+    await AsyncStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(nextProducts));
+    setProducts(nextProducts);
+  }, []);
+
   const value = useMemo(
-    () => ({ sales, products: PRODUCTS, isHydrated, addSale }),
-    [addSale, isHydrated, sales],
+    () => ({ sales, products, isHydrated, addSale, saveProducts }),
+    [addSale, isHydrated, products, sales, saveProducts],
   );
 
   return <SalesContext.Provider value={value}>{children}</SalesContext.Provider>;
