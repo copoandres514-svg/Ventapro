@@ -1,0 +1,109 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+export type ProductId = 'product-1' | 'product-2';
+
+export type Product = {
+  id: ProductId;
+  name: string;
+};
+
+export type Sale = {
+  id: string;
+  productId: ProductId;
+  date: string;
+  quantity: number;
+};
+
+export const PRODUCTS: Product[] = [
+  { id: 'product-1', name: 'Producto 1' },
+  { id: 'product-2', name: 'Producto 2' },
+];
+
+const SALES_STORAGE_KEY = '@ventapro/sales';
+
+type SalesContextValue = {
+  sales: Sale[];
+  products: Product[];
+  isHydrated: boolean;
+  addSale: (sale: Omit<Sale, 'id'>) => Promise<void>;
+};
+
+const SalesContext = createContext<SalesContextValue | null>(null);
+
+function createSaleId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function SalesProvider({ children }: { children: React.ReactNode }) {
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    AsyncStorage.getItem(SALES_STORAGE_KEY)
+      .then((storedSales) => {
+        if (!isMounted || !storedSales) return;
+        try {
+          const parsedSales = JSON.parse(storedSales) as Sale[];
+          if (Array.isArray(parsedSales)) setSales(parsedSales);
+        } catch {
+          // Invalid local data is ignored so the app can still open.
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsHydrated(true);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const addSale = useCallback(async (sale: Omit<Sale, 'id'>) => {
+    const newSale: Sale = { ...sale, id: createSaleId() };
+    setSales((currentSales) => {
+      const nextSales = [newSale, ...currentSales];
+      void AsyncStorage.setItem(SALES_STORAGE_KEY, JSON.stringify(nextSales));
+      return nextSales;
+    });
+  }, []);
+
+  const value = useMemo(
+    () => ({ sales, products: PRODUCTS, isHydrated, addSale }),
+    [addSale, isHydrated, sales],
+  );
+
+  return <SalesContext.Provider value={value}>{children}</SalesContext.Provider>;
+}
+
+export function useSales() {
+  const context = useContext(SalesContext);
+  if (!context) {
+    throw new Error('useSales must be used inside SalesProvider');
+  }
+  return context;
+}
+
+export function getTodayIso() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function formatDate(isoDate: string) {
+  const [year, month, day] = isoDate.split('-');
+  if (!year || !month || !day) return isoDate;
+  return `${day}/${month}/${year}`;
+}
+
+export function isWithinLast30Days(isoDate: string) {
+  const today = new Date(`${getTodayIso()}T00:00:00`);
+  const date = new Date(`${isoDate}T00:00:00`);
+  const daysAgo = new Date(today);
+  daysAgo.setDate(today.getDate() - 29);
+  return date >= daysAgo && date <= today;
+}
