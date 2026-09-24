@@ -23,26 +23,21 @@ function ConfigureProductsForm({ products }: { products: Product[] }) {
   const colors = useColors();
   const styles = makeStyles(colors);
   const { saveProducts } = useSales();
-  const [productOneName, setProductOneName] = useState(products[0].name);
-  const [productTwoName, setProductTwoName] = useState(products[1].name);
+  const [productNames, setProductNames] = useState(() => products.map((product) => product.name));
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
   async function handleSave() {
-    const nameOne = productOneName.trim();
-    const nameTwo = productTwoName.trim();
+    const trimmedNames = productNames.map((name) => name.trim());
 
-    if (!nameOne || !nameTwo) {
-      Alert.alert('Completa los nombres', 'Escribe un nombre para cada producto.');
+    if (!trimmedNames.some(Boolean)) {
+      Alert.alert('Configura al menos un producto', 'Escribe el nombre de uno o más productos.');
       return;
     }
 
     setIsSaving(true);
     try {
-      await saveProducts([
-        { ...products[0], name: nameOne },
-        { ...products[1], name: nameTwo },
-      ]);
+      await saveProducts(products.map((product, index) => ({ ...product, name: trimmedNames[index] })));
       setSaved(true);
     } catch {
       Alert.alert('No se pudo guardar', 'Intenta nuevamente para guardar los nombres.');
@@ -52,6 +47,7 @@ function ConfigureProductsForm({ products }: { products: Product[] }) {
   }
 
   if (saved) {
+    const savedNames = productNames.map((name) => name.trim()).filter(Boolean);
     return (
       <AppScreen scroll={false} contentStyle={styles.successScreen}>
         <View style={styles.successCard}>
@@ -63,9 +59,7 @@ function ConfigureProductsForm({ products }: { products: Product[] }) {
             Los nombres aparecerán automáticamente al registrar ventas y consultar tus registros.
           </Text>
           <View style={styles.nameSummary}>
-            <Text style={styles.nameSummaryText}>{productOneName.trim()}</Text>
-            <Text style={styles.nameSummaryDivider}>·</Text>
-            <Text style={styles.nameSummaryText}>{productTwoName.trim()}</Text>
+            <Text style={styles.nameSummaryText}>{savedNames.join(' · ')}</Text>
           </View>
         </View>
         <View style={styles.successActions}>
@@ -83,25 +77,26 @@ function ConfigureProductsForm({ products }: { products: Product[] }) {
 
   return (
     <AppScreen>
-      <PageHeader title="Configurar productos" subtitle="Define los dos productos de tu comercio." />
+      <PageHeader title="Configurar productos" subtitle="Usa entre 1 y 5 productos para tu comercio." />
 
       <View style={styles.form}>
-        <Field
-          autoCapitalize="sentences"
-          label="Producto 1"
-          maxLength={40}
-          onChangeText={setProductOneName}
-          placeholder="Ej. Pan"
-          value={productOneName}
-        />
-        <Field
-          autoCapitalize="sentences"
-          label="Producto 2"
-          maxLength={40}
-          onChangeText={setProductTwoName}
-          placeholder="Ej. Café"
-          value={productTwoName}
-        />
+        {products.map((product, index) => (
+          <Field
+            key={product.id}
+            autoCapitalize="sentences"
+            label={`Producto ${index + 1}`}
+            maxLength={40}
+            onChangeText={(value) => {
+              setProductNames((currentNames) => {
+                const nextNames = [...currentNames];
+                nextNames[index] = value;
+                return nextNames;
+              });
+            }}
+            placeholder={index < 2 ? (index === 0 ? 'Ej. Pan' : 'Ej. Café') : 'Opcional'}
+            value={productNames[index]}
+          />
+        ))}
       </View>
 
       <View style={styles.bottomAction}>
@@ -155,18 +150,14 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       textAlign: 'center',
     },
     nameSummary: {
-      alignItems: 'center',
       backgroundColor: colors.accent,
       borderRadius: 10,
-      flexDirection: 'row',
-      gap: 7,
       marginTop: 19,
       maxWidth: '100%',
       paddingHorizontal: 13,
       paddingVertical: 9,
     },
-    nameSummaryText: { color: colors.accentForeground, flexShrink: 1, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-    nameSummaryDivider: { color: colors.accentForeground, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+    nameSummaryText: { color: colors.accentForeground, fontFamily: 'Inter_600SemiBold', fontSize: 13, textAlign: 'center' },
     successActions: { gap: 11, marginTop: 22 },
   });
 }

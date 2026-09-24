@@ -11,7 +11,13 @@ export default function HistoryScreen() {
   const styles = makeStyles(colors);
   const { sales, products } = useSales();
   const productNames = useMemo(
-    () => new Map(products.map((product) => [product.id, product.name])),
+    () =>
+      new Map(
+        products.map((product) => [
+          product.id,
+          product.name.trim() || `Producto ${product.id.slice(-1)}`,
+        ]),
+      ),
     [products],
   );
 

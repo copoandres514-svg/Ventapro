@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, AppScreen, Field, PageHeader, ProductChoice, SectionLabel } from '@/components/Ui';
-import { formatDate, getTodayIso, type ProductId, useSales } from '@/context/SalesContext';
+import { formatDate, getConfiguredProducts, getTodayIso, type ProductId, useSales } from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 function parseDate(value: string) {
@@ -25,7 +25,8 @@ function parseDate(value: string) {
 export default function RegisterSaleScreen() {
   const colors = useColors();
   const styles = makeStyles(colors);
-  const { products, addSale, isHydrated } = useSales();
+  const { products: allProducts, addSale, isHydrated } = useSales();
+  const products = getConfiguredProducts(allProducts);
   const [productId, setProductId] = useState<ProductId | null>(null);
   const [date, setDate] = useState(() => {
     const [year, month, day] = getTodayIso().split('-');
@@ -41,7 +42,7 @@ export default function RegisterSaleScreen() {
 
   async function handleSave() {
     if (!productId) {
-      Alert.alert('Selecciona un producto', 'Elige Producto 1 o Producto 2 para continuar.');
+      Alert.alert('Selecciona un producto', 'Elige uno de los productos configurados para continuar.');
       return;
     }
 

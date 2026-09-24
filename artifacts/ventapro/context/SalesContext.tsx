@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-export type ProductId = 'product-1' | 'product-2';
+export type ProductId = 'product-1' | 'product-2' | 'product-3' | 'product-4' | 'product-5';
 
 export type Product = {
   id: ProductId;
@@ -18,6 +18,9 @@ export type Sale = {
 export const PRODUCTS: Product[] = [
   { id: 'product-1', name: 'Producto 1' },
   { id: 'product-2', name: 'Producto 2' },
+  { id: 'product-3', name: '' },
+  { id: 'product-4', name: '' },
+  { id: 'product-5', name: '' },
 ];
 
 const SALES_STORAGE_KEY = '@ventapro/sales';
@@ -66,17 +69,15 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
                 ? parsedProducts.map((product) => [product.id, product.name])
                 : [],
             );
-            const hasTwoProductNames = PRODUCTS.every(
-              (product) => typeof storedNames.get(product.id) === 'string',
-            );
-            if (hasTwoProductNames) {
-              setProducts(
-                PRODUCTS.map((product) => ({
-                  ...product,
-                  name: storedNames.get(product.id)?.trim() || product.name,
-                })),
-              );
-            }
+            const migratedProducts = PRODUCTS.map((product) => {
+              const storedName = storedNames.get(product.id);
+              return {
+                ...product,
+                name: typeof storedName === 'string' ? storedName.trim() : product.name,
+              };
+            });
+            const hasConfiguredProduct = migratedProducts.some((product) => product.name.length > 0);
+            if (hasConfiguredProduct) setProducts(migratedProducts);
           } catch {
             // Invalid product names fall back to the two default names.
           }
@@ -121,6 +122,10 @@ export function useSales() {
     throw new Error('useSales must be used inside SalesProvider');
   }
   return context;
+}
+
+export function getConfiguredProducts(products: Product[]) {
+  return products.filter((product) => product.name.trim().length > 0);
 }
 
 export function getTodayIso() {

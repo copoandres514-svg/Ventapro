@@ -2,13 +2,14 @@ import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppScreen, PageHeader } from '@/components/Ui';
-import { isWithinLast30Days, useSales } from '@/context/SalesContext';
+import { getConfiguredProducts, isWithinLast30Days, useSales } from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 export default function ProjectionScreen() {
   const colors = useColors();
   const styles = makeStyles(colors);
-  const { products, sales } = useSales();
+  const { products: allProducts, sales } = useSales();
+  const products = getConfiguredProducts(allProducts);
 
   return (
     <AppScreen>
