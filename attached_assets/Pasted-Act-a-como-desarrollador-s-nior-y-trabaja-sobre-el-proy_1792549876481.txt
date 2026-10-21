@@ -1,0 +1,93 @@
+Actúa como desarrollador sénior y trabaja sobre el proyecto existente VentaPro. Necesito recuperar y cargar los 150 registros de ventas que se utilizaban anteriormente para probar el historial y el módulo de análisis estadístico.
+
+1. Objetivo
+
+Restablecer los 150 registros de ventas para que aparezcan en el historial de VentaPro y puedan utilizarse en las pruebas del CRUD, los filtros por producto y periodo, la persistencia y el análisis estadístico de los últimos 30 días.
+
+2. Antes de modificar el proyecto
+
+Inspecciona el código, los archivos del proyecto, el almacenamiento y el historial de cambios para localizar los 150 registros originales.
+
+Determina si eran datos de prueba temporales, datos guardados localmente o registros que se perdieron por un cambio anterior.
+
+Identifica los productos, las fechas y las cantidades originales.
+
+Haz una copia de seguridad verificable de los datos actuales y del estado del proyecto antes de realizar cambios.
+
+No elimines ni sobrescribas los cuatro registros que actualmente aparecen en el historial.
+
+No inventes ni afirmes haber recuperado los registros originales si no puedes encontrarlos.
+
+3. Si encuentras los 150 registros originales
+
+Restáuralos conservando sus fechas, productos y cantidades.
+
+Evita duplicarlos si algunos ya existen en el almacenamiento.
+
+Integra los registros en el mecanismo de persistencia que utiliza la aplicación.
+
+Asegúrate de que el historial pueda mostrar los 150 registros y permita filtrarlos por producto y periodo.
+
+No cambies la fórmula estadística existente ni los datos actuales sin justificación.
+
+No elimines los registros actuales: identifica posibles coincidencias antes de combinar la información.
+
+4. Si no encuentras los registros originales
+
+Detente antes de realizar una restauración ficticia e informa:
+
+Dónde buscaste.
+
+Qué información encontraste.
+
+Qué datos faltan para recuperar los registros originales.
+
+Si existe alguna copia de seguridad o versión anterior disponible.
+
+No presentes datos sintéticos como si fueran ventas reales ni como si fueran los 150 registros originales.
+
+Si confirmamos que los 150 registros eran exclusivamente datos de prueba y autorizamos reconstruirlos, genera un conjunto sintético claramente identificado como «DATOS DE PRUEBA». Incluye fechas, productos y cantidades coherentes con el modelo de datos existente. No mezcles esos datos con ventas reales sin identificarlos.
+
+5. Verificaciones después de la restauración
+
+Ejecuta y documenta estas comprobaciones:
+
+Cantidad total de registros cargados.
+
+Cantidad de registros por producto.
+
+Fechas mínima y máxima de los registros.
+
+Ausencia de duplicados accidentales.
+
+Visualización del historial y funcionamiento de los filtros.
+
+Persistencia después de recargar o reiniciar la aplicación.
+
+Correcto funcionamiento de las operaciones de consulta, edición y eliminación utilizando registros de prueba aislados.
+
+Funcionamiento del análisis estadístico con los registros correspondientes a los últimos 30 días.
+
+Generación de la estimación para los siguientes siete días, sin alterar la fórmula existente.
+
+No ejecutes pruebas destructivas sobre ventas reales.
+
+6. Informe final
+
+Al terminar, informa:
+
+Si recuperaste los registros originales o si fue necesario generar datos de prueba autorizados.
+
+Cuántos registros se cargaron realmente.
+
+Qué archivos o componentes modificaste.
+
+Dónde quedan guardados los registros.
+
+Si siguen disponibles después de reiniciar la aplicación.
+
+Qué pruebas ejecutaste y cuáles aprobaron o fallaron.
+
+Si el análisis estadístico funciona y qué evidencia permite comprobarlo.
+
+No marques ninguna prueba como aprobada sin ejecutarla. No inventes resultados ni porcentajes. Primero protege los datos y verifica su origen; después realiza la restauración.
