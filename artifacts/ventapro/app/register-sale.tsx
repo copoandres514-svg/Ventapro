@@ -1,31 +1,36 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, AppScreen, Field, PageHeader, ProductChoice, SectionLabel } from '@/components/Ui';
-import { formatDate, getConfiguredProducts, getTodayIso, type ProductId, useSales } from '@/context/SalesContext';
+import {
+  ActionButton,
+  AppScreen,
+  Field,
+  LoadingState,
+  PageHeader,
+  ProductChoice,
+  SectionLabel,
+  StorageErrorNotice,
+} from '@/components/Ui';
+import {
+  formatDate,
+  getConfiguredProducts,
+  getTodayIso,
+  parseSaleDate,
+  type ProductId,
+  useSales,
+} from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
-
-function parseDate(value: string) {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
-  if (!match) return null;
-  const [, day, month, year] = match;
-  const isoDate = `${year}-${month}-${day}`;
-  const parsed = new Date(`${isoDate}T00:00:00`);
-  if (
-    Number.isNaN(parsed.getTime()) ||
-    parsed.getFullYear() !== Number(year) ||
-    parsed.getMonth() + 1 !== Number(month) ||
-    parsed.getDate() !== Number(day)
-  ) {
-    return null;
-  }
-  return isoDate;
-}
 
 export default function RegisterSaleScreen() {
   const colors = useColors();
   const styles = makeStyles(colors);
-  const { products: allProducts, addSale, isHydrated } = useSales();
+  const {
+    products: allProducts,
+    addSale,
+    isHydrated,
+    storageError,
+    retryStorage,
+  } = useSales();
   const products = getConfiguredProducts(allProducts);
   const [productId, setProductId] = useState<ProductId | null>(null);
   const [date, setDate] = useState(() => {
@@ -46,7 +51,7 @@ export default function RegisterSaleScreen() {
       return;
     }
 
-    const parsedDate = parseDate(date);
+    const parsedDate = parseSaleDate(date);
     const parsedQuantity = Number(quantity.replace(',', '.'));
 
     if (!parsedDate) {
@@ -100,6 +105,23 @@ export default function RegisterSaleScreen() {
     );
   }
 
+  if (!isHydrated) {
+    return (
+      <AppScreen scroll={false} contentStyle={styles.loadingScreen}>
+        <LoadingState />
+      </AppScreen>
+    );
+  }
+
+  if (storageError) {
+    return (
+      <AppScreen>
+        <PageHeader title="Registrar venta" />
+        <StorageErrorNotice message={storageError} onRetry={() => void retryStorage()} />
+      </AppScreen>
+    );
+  }
+
   return (
     <AppScreen>
       <PageHeader title="Registrar venta" subtitle="Guarda lo que vendiste hoy." />
@@ -140,9 +162,9 @@ export default function RegisterSaleScreen() {
 
       <View style={styles.bottomAction}>
         <ActionButton
-          disabled={isSaving || !isHydrated}
+          disabled={isSaving}
           icon="check"
-          label={!isHydrated ? 'Preparando…' : isSaving ? 'Guardando…' : 'Guardar venta'}
+          label={isSaving ? 'Guardando…' : 'Guardar venta'}
           onPress={() => void handleSave()}
         />
         <Text style={styles.helper}>La venta quedará guardada en este dispositivo.</Text>
@@ -153,6 +175,7 @@ export default function RegisterSaleScreen() {
 
 function makeStyles(colors: ReturnType<typeof useColors>) {
   return StyleSheet.create({
+    loadingScreen: { alignItems: 'center', justifyContent: 'center' },
     form: { gap: 27 },
     fieldGroup: { gap: 12 },
     productList: { gap: 10 },

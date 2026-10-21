@@ -1,0 +1,1 @@
+- [VentaPro scope](ventapro-scope.md) — academic mobile app for small merchants, focused on local sales records and basic local analysis.

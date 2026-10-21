@@ -1,17 +1,33 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { ActionButton, AppScreen, Field, LoadingState, PageHeader } from '@/components/Ui';
+import {
+  ActionButton,
+  AppScreen,
+  Field,
+  LoadingState,
+  PageHeader,
+  StorageErrorNotice,
+} from '@/components/Ui';
 import { type Product, useSales } from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 export default function ConfigureProductsScreen() {
-  const { isHydrated, products } = useSales();
+  const { isHydrated, products, storageError, retryStorage } = useSales();
 
   if (!isHydrated) {
     return (
       <AppScreen scroll={false} contentStyle={stylesLoading.container}>
         <LoadingState />
+      </AppScreen>
+    );
+  }
+
+  if (storageError) {
+    return (
+      <AppScreen>
+        <PageHeader title="Configurar productos" />
+        <StorageErrorNotice message={storageError} onRetry={() => void retryStorage()} />
       </AppScreen>
     );
   }

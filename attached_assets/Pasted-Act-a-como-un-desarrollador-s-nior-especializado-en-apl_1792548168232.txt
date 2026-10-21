@@ -1,0 +1,177 @@
+Actúa como un desarrollador sénior especializado en aplicaciones móviles, persistencia de datos, pruebas de software y análisis estadístico básico. Necesito revisar y completar mi proyecto académico VentaPro, una aplicación para pequeños comercios. No quiero reconstruirla desde cero ni añadir funcionalidades innecesarias.
+
+1. Objetivo oficial del proyecto
+
+El estudiante creará una aplicación móvil sencilla (CRUD) para que un pequeño comerciante registre sus ventas diarias. El valor agregado del proyecto será un módulo de análisis de datos que se ejecute localmente en el teléfono. Tomando el historial de los últimos 30 días, la aplicación calculará medidas de tendencia (como promedios móviles o una regresión lineal simple) para sugerirle al dueño cuántas unidades de su producto estrella debería comprar para la próxima semana, acercando la analítica de datos al pequeño comercio.
+
+2. Problema que debes revisar primero
+
+En una revisión anterior se indicó que:
+
+Se retiraron datos temporales del código.
+
+No se modificó la fórmula estadística.
+
+No se eliminaron ni modificaron ventas existentes de manera intencional.
+
+Después de reiniciar la aplicación, se informó que los 150 registros no quedaron persistidos.
+
+El historial volvió a mostrar los datos originales y actualmente aparece con 0 registros.
+
+El typecheck final pasó correctamente.
+
+Estos mensajes no demuestran por sí solos que los registros estén guardados ni que la aplicación funcione correctamente. Investiga el código y el almacenamiento real para determinar qué ocurrió.
+
+3. Reglas obligatorias antes de modificar
+
+Inspecciona la estructura del proyecto, sus pantallas, componentes, funciones, modelo de datos, método estadístico y mecanismo de persistencia.
+
+Identifica qué funciones ya existen y cuáles están incompletas. No des por implementada una función solo porque aparece en la interfaz.
+
+No elimines, sobrescribas, restaures ni reinicialices registros reales.
+
+No cambies la fórmula estadística ni los resultados que produce hasta documentar el método actual y comprobar su comportamiento.
+
+No reemplaces la base de datos ni migres el almacenamiento sin explicar la necesidad y contar con una copia de seguridad verificable.
+
+Si no es posible distinguir los datos reales de los datos de prueba, detente y solicita confirmación antes de cualquier operación destructiva.
+
+No inventes registros, porcentajes, pruebas aprobadas ni resultados.
+
+Conserva la tecnología, la estructura y el diseño existentes siempre que sea viable. Evita dependencias y complejidad innecesarias.
+
+4. Funciones que debe cumplir VentaPro
+
+A. Registro de ventas mediante CRUD:
+
+Crear registros con fecha, producto y cantidad vendida, según el modelo de datos actual.
+
+Consultar el historial.
+
+Editar registros existentes.
+
+Eliminar un registro de forma controlada, solicitando confirmación.
+
+Validar los campos obligatorios y evitar cantidades inválidas.
+
+B. Gestión de productos:
+
+Consultar los productos disponibles y seleccionar el producto correspondiente al registrar una venta.
+
+Mantener coherencia entre productos y registros de ventas.
+
+Respetar el límite de productos establecido en la versión actual, sin ampliarlo automáticamente.
+
+C. Persistencia:
+
+Verificar dónde se almacenan los registros y si se conservan al cerrar, recargar y reiniciar la aplicación.
+
+Comprobar si los datos están guardados realmente o si solo se mantienen en memoria.
+
+Corregir la persistencia sin borrar ni duplicar información.
+
+Comprobar también que editar y eliminar un registro se refleje correctamente después de reiniciar.
+
+D. Historial y consultas:
+
+Mostrar los registros guardados con fecha, producto y cantidad.
+
+Permitir consultar y filtrar por producto y periodo, si la arquitectura actual lo permite.
+
+Calcular totales a partir de los registros reales, sin datos de demostración mezclados.
+
+E. Análisis estadístico:
+
+Utilizar el historial de los últimos 30 días del producto seleccionado.
+
+Inspeccionar y documentar la fórmula que ya existe.
+
+Verificar el tratamiento de fechas, días sin ventas, registros duplicados, valores inválidos y datos insuficientes.
+
+Ejecutar los cálculos localmente, sin depender de un servicio externo para calcular la tendencia.
+
+Mostrar el periodo analizado, los datos utilizados, el método aplicado y el resultado.
+
+Generar una estimación para los siguientes siete días y explicar cómo se convierte en una sugerencia de unidades de compra.
+
+No presentar la estimación como una garantía de ventas futuras.
+
+Si no hay suficientes datos, mostrar un mensaje claro y no producir resultados engañosos.
+
+F. Interfaz:
+
+Mantener una interfaz sencilla, clara y coherente con el diseño actual.
+
+Informar cuándo no hay registros.
+
+Mostrar mensajes de confirmación y errores comprensibles.
+
+No agregar pagos, facturación electrónica, conexión bancaria, inteligencia artificial compleja ni funciones ajenas al objetivo académico.
+
+5. Pruebas obligatorias
+
+Prepara y ejecuta, en la medida que lo permita el entorno, casos de prueba para:
+
+Crear una venta.
+
+Consultar una venta.
+
+Editar una venta.
+
+Eliminar una venta de prueba.
+
+Reiniciar y comprobar que los registros de prueba siguen guardados.
+
+Validar campos vacíos y cantidades inválidas.
+
+Consultar el historial por producto y fecha.
+
+Calcular el total de ventas desde datos conocidos.
+
+Comprobar el método estadístico con un conjunto de entrada controlado y un resultado calculado de manera independiente.
+
+Verificar la estimación de los próximos siete días.
+
+Comprobar el comportamiento con historial vacío, incompleto y con días sin ventas.
+
+Confirmar que las operaciones de prueba no alteran registros reales.
+
+Utiliza datos de prueba separados y claramente identificados. Si el entorno no permite aislarlos de los registros reales, no ejecutes pruebas destructivas.
+
+Para cada caso registra: identificador, objetivo, datos de entrada, resultado esperado, resultado obtenido, estado (aprobado o fallido) y evidencia. No marques como aprobada una prueba que no se haya ejecutado.
+
+6. Entregables que debes presentar
+
+Antes de cambiar el código, entrega un diagnóstico con:
+
+Funciones existentes.
+
+Funciones faltantes o defectuosas.
+
+Causa probable y evidencia del problema de persistencia.
+
+Ubicación del método estadístico actual.
+
+Riesgos de pérdida de datos.
+
+Plan de corrección en orden de prioridad.
+
+Después de las correcciones, entrega:
+
+Resumen de los archivos modificados y motivo de cada cambio.
+
+Lista de funcionalidades verificadas y pendientes.
+
+Resultados reales de las pruebas ejecutadas.
+
+Errores que aún existan.
+
+Confirmación de si los datos persisten tras reiniciar.
+
+Evidencias de la interfaz y de los resultados estadísticos.
+
+Estado del typecheck y de las pruebas funcionales por separado.
+
+No afirmes que todo está terminado si alguna función no pudo verificarse. No inventes datos ni resultados. Trabaja por etapas y prioriza primero la seguridad de los datos y la persistencia; después, las operaciones CRUD; finalmente, el análisis estadístico y las evidencias.
+
+Empieza con la auditoría y el diagnóstico. No hagas cambios destructivos ni reescribas la aplicación antes de presentar los hallazgos.

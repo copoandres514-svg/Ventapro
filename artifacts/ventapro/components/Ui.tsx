@@ -203,6 +203,38 @@ export function LoadingState() {
   return <ActivityIndicator color={colors.primary} size="small" />;
 }
 
+export function StorageErrorNotice({
+  message,
+  onRetry,
+  retrying = false,
+}: {
+  message: string;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
+  const colors = useColors();
+  const styles = makeStyles(colors);
+  return (
+    <View style={styles.storageError}>
+      <View style={styles.storageErrorHeading}>
+        <Feather name="alert-triangle" size={19} color={colors.destructive} />
+        <Text style={styles.storageErrorTitle}>No se pudieron cargar los datos</Text>
+      </View>
+      <Text style={styles.storageErrorMessage}>{message}</Text>
+      <Text style={styles.storageErrorHint}>
+        No se han cambiado ni sobrescrito los registros guardados.
+      </Text>
+      <ActionButton
+        disabled={retrying}
+        icon="refresh-cw"
+        label={retrying ? 'Reintentando…' : 'Reintentar lectura'}
+        onPress={onRetry}
+        variant="secondary"
+      />
+    </View>
+  );
+}
+
 const stylesStatic = StyleSheet.create({
   brandMark: {
     alignItems: 'center',
@@ -323,5 +355,17 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       maxWidth: 280,
       textAlign: 'center',
     },
+    storageError: {
+      backgroundColor: colors.card,
+      borderColor: colors.destructive,
+      borderRadius: 16,
+      borderWidth: 1,
+      gap: 12,
+      padding: 17,
+    },
+    storageErrorHeading: { alignItems: 'center', flexDirection: 'row', gap: 9 },
+    storageErrorTitle: { color: colors.foreground, flex: 1, fontFamily: 'Inter_700Bold', fontSize: 16 },
+    storageErrorMessage: { color: colors.foreground, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20 },
+    storageErrorHint: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17 },
   });
 }

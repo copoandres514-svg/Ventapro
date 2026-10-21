@@ -56,7 +56,7 @@ export default function HomeScreen() {
         />
       </View>
 
-      <Text style={styles.footerNote}>Dos productos. Una vista sencilla.</Text>
+      <Text style={styles.footerNote}>Hasta cinco productos. Una vista sencilla.</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Configurar productos"

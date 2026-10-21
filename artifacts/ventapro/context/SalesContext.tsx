@@ -1,36 +1,63 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  addSaleToHistory,
+  deleteSaleFromHistory,
+  filterSales,
+  getConfiguredProducts,
+  PRODUCTS,
+  type Product,
+  type ProductAnalysis,
+  type ProductId,
+  type Sale,
+  updateSaleInHistory,
+} from '@/context/salesModel';
+import {
+  loadSalesData,
+  saveProducts as persistProducts,
+  saveSales,
+} from '@/context/salesRepository';
 
-export type ProductId = 'product-1' | 'product-2' | 'product-3' | 'product-4' | 'product-5';
-
-export type Product = {
-  id: ProductId;
-  name: string;
-};
-
-export type Sale = {
-  id: string;
-  productId: ProductId;
-  date: string;
-  quantity: number;
-};
-
-export const PRODUCTS: Product[] = [
-  { id: 'product-1', name: 'Producto 1' },
-  { id: 'product-2', name: 'Producto 2' },
-  { id: 'product-3', name: '' },
-  { id: 'product-4', name: '' },
-  { id: 'product-5', name: '' },
-];
-
-const SALES_STORAGE_KEY = '@ventapro/sales';
-const PRODUCTS_STORAGE_KEY = '@ventapro/products';
+export {
+  addSaleToHistory,
+  calculateProductAnalysis,
+  deleteSaleFromHistory,
+  filterSales,
+  formatDate,
+  getConfiguredProducts,
+  getTodayIso,
+  isWithinLast30Days,
+  isWithinLastNDays,
+  parseSaleDate,
+  PRODUCTS,
+  updateSaleInHistory,
+} from '@/context/salesModel';
+export type {
+  PeriodFilter,
+  Product,
+  ProductAnalysis,
+  ProductFilter,
+  ProductId,
+  Sale,
+} from '@/context/salesModel';
 
 type SalesContextValue = {
   sales: Sale[];
   products: Product[];
   isHydrated: boolean;
+  storageError: string | null;
+  retryStorage: () => Promise<void>;
   addSale: (sale: Omit<Sale, 'id'>) => Promise<void>;
+  updateSale: (saleId: string, updates: Pick<Sale, 'productId' | 'date' | 'quantity'>) => Promise<void>;
+  deleteSale: (saleId: string) => Promise<void>;
   saveProducts: (nextProducts: Product[]) => Promise<void>;
 };
 
@@ -40,77 +67,128 @@ function createSaleId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'No se pudieron leer los datos guardados.';
+}
+
 export function SalesProvider({ children }: { children: React.ReactNode }) {
   const [sales, setSales] = useState<Sale[]>([]);
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const salesRef = useRef<Sale[]>([]);
+  const isMountedRef = useRef(true);
+  const salesMutationQueue = useRef<Promise<void>>(Promise.resolve());
+
+  const retryStorage = useCallback(async () => {
+    setIsHydrated(false);
+    setStorageError(null);
+    try {
+      const { sales: nextSales, products: nextProducts } = await loadSalesData(AsyncStorage);
+      if (!isMountedRef.current) return;
+      salesRef.current = nextSales;
+      setSales(nextSales);
+      setProducts(nextProducts);
+      setStorageError(null);
+    } catch (error) {
+      if (isMountedRef.current) setStorageError(getErrorMessage(error));
+    } finally {
+      if (isMountedRef.current) setIsHydrated(true);
+    }
+  }, []);
 
   useEffect(() => {
-    let isMounted = true;
-
-    Promise.all([AsyncStorage.getItem(SALES_STORAGE_KEY), AsyncStorage.getItem(PRODUCTS_STORAGE_KEY)])
-      .then(([storedSales, storedProducts]) => {
-        if (!isMounted) return;
-
-        if (storedSales) {
-          try {
-          const parsedSales = JSON.parse(storedSales) as Sale[];
-          if (Array.isArray(parsedSales)) setSales(parsedSales);
-          } catch {
-            // Invalid local data is ignored so the app can still open.
-          }
-        }
-
-        if (storedProducts) {
-          try {
-            const parsedProducts = JSON.parse(storedProducts) as Product[];
-            const storedNames = new Map(
-              Array.isArray(parsedProducts)
-                ? parsedProducts.map((product) => [product.id, product.name])
-                : [],
-            );
-            const migratedProducts = PRODUCTS.map((product) => {
-              const storedName = storedNames.get(product.id);
-              return {
-                ...product,
-                name: typeof storedName === 'string' ? storedName.trim() : product.name,
-              };
-            });
-            const hasConfiguredProduct = migratedProducts.some((product) => product.name.length > 0);
-            if (hasConfiguredProduct) setProducts(migratedProducts);
-          } catch {
-            // Invalid product names fall back to the two default names.
-          }
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (isMounted) setIsHydrated(true);
-      });
-
+    isMountedRef.current = true;
+    void retryStorage();
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
     };
-  }, []);
+  }, [retryStorage]);
+
+  const persistSales = useCallback(
+    (mutate: (currentSales: Sale[]) => Sale[]) => {
+      const operation = salesMutationQueue.current.then(async () => {
+        if (!isHydrated || storageError) {
+          throw new Error('No se pueden cambiar ventas hasta confirmar que el historial se cargó correctamente.');
+        }
+        const nextSales = mutate(salesRef.current);
+        await saveSales(AsyncStorage, nextSales);
+        salesRef.current = nextSales;
+        if (isMountedRef.current) setSales(nextSales);
+      });
+      salesMutationQueue.current = operation.catch(() => undefined);
+      return operation;
+    },
+    [isHydrated, storageError],
+  );
 
   const addSale = useCallback(
     async (sale: Omit<Sale, 'id'>) => {
       const newSale: Sale = { ...sale, id: createSaleId() };
-      const nextSales = [newSale, ...sales];
-      await AsyncStorage.setItem(SALES_STORAGE_KEY, JSON.stringify(nextSales));
-      setSales(nextSales);
+      return persistSales((currentSales) => addSaleToHistory(currentSales, newSale));
     },
-    [sales],
+    [persistSales],
   );
 
-  const saveProducts = useCallback(async (nextProducts: Product[]) => {
-    await AsyncStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(nextProducts));
-    setProducts(nextProducts);
-  }, []);
+  const updateSale = useCallback(
+    async (saleId: string, updates: Pick<Sale, 'productId' | 'date' | 'quantity'>) => {
+      return persistSales((currentSales) => {
+        return updateSaleInHistory(currentSales, saleId, updates);
+      });
+    },
+    [persistSales],
+  );
+
+  const deleteSale = useCallback(
+    async (saleId: string) => {
+      return persistSales((currentSales) => {
+        return deleteSaleFromHistory(currentSales, saleId);
+      });
+    },
+    [persistSales],
+  );
+
+  const saveProducts = useCallback(
+    async (nextProducts: Product[]) => {
+      if (!isHydrated || storageError) {
+        throw new Error('No se pueden guardar productos hasta confirmar el estado del almacenamiento.');
+      }
+      if (
+        nextProducts.length !== PRODUCTS.length ||
+        getConfiguredProducts(nextProducts).length === 0 ||
+        new Set(nextProducts.map((product) => product.id)).size !== PRODUCTS.length
+      ) {
+        throw new Error('Configura al menos un producto y conserva los cinco espacios disponibles.');
+      }
+      await persistProducts(AsyncStorage, nextProducts);
+      setProducts(nextProducts);
+    },
+    [isHydrated, storageError],
+  );
 
   const value = useMemo(
-    () => ({ sales, products, isHydrated, addSale, saveProducts }),
-    [addSale, isHydrated, products, sales, saveProducts],
+    () => ({
+      sales,
+      products,
+      isHydrated,
+      storageError,
+      retryStorage,
+      addSale,
+      updateSale,
+      deleteSale,
+      saveProducts,
+    }),
+    [
+      addSale,
+      deleteSale,
+      isHydrated,
+      products,
+      retryStorage,
+      sales,
+      saveProducts,
+      storageError,
+      updateSale,
+    ],
   );
 
   return <SalesContext.Provider value={value}>{children}</SalesContext.Provider>;
@@ -122,51 +200,4 @@ export function useSales() {
     throw new Error('useSales must be used inside SalesProvider');
   }
   return context;
-}
-
-export function getConfiguredProducts(products: Product[]) {
-  return products.filter((product) => product.name.trim().length > 0);
-}
-
-export function getTodayIso() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export function formatDate(isoDate: string) {
-  const [year, month, day] = isoDate.split('-');
-  if (!year || !month || !day) return isoDate;
-  return `${day}/${month}/${year}`;
-}
-
-export function isWithinLast30Days(isoDate: string) {
-  const today = new Date(`${getTodayIso()}T00:00:00`);
-  const date = new Date(`${isoDate}T00:00:00`);
-  const daysAgo = new Date(today);
-  daysAgo.setDate(today.getDate() - 29);
-  return date >= daysAgo && date <= today;
-}
-
-export type ProductAnalysis = {
-  totalUnits: number;
-  averageDaily: number;
-  projectedUnits: number;
-  hasSales: boolean;
-};
-
-export function calculateProductAnalysis(productId: ProductId, sales: Sale[]): ProductAnalysis {
-  const totalUnits = sales
-    .filter((sale) => sale.productId === productId && isWithinLast30Days(sale.date))
-    .reduce((sum, sale) => sum + sale.quantity, 0);
-  const averageDaily = totalUnits / 30;
-
-  return {
-    totalUnits,
-    averageDaily,
-    projectedUnits: Math.round(averageDaily * 7),
-    hasSales: totalUnits > 0,
-  };
 }

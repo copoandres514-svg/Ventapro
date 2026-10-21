@@ -1,15 +1,38 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AppScreen, PageHeader } from '@/components/Ui';
+import { AppScreen, LoadingState, PageHeader, StorageErrorNotice } from '@/components/Ui';
 import { calculateProductAnalysis, getConfiguredProducts, useSales } from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 export default function ProjectionScreen() {
   const colors = useColors();
   const styles = makeStyles(colors);
-  const { products: allProducts, sales } = useSales();
+  const {
+    products: allProducts,
+    sales,
+    isHydrated,
+    storageError,
+    retryStorage,
+  } = useSales();
   const products = getConfiguredProducts(allProducts);
+
+  if (!isHydrated) {
+    return (
+      <AppScreen scroll={false} contentStyle={styles.loadingScreen}>
+        <LoadingState />
+      </AppScreen>
+    );
+  }
+
+  if (storageError) {
+    return (
+      <AppScreen>
+        <PageHeader title="Proyección" />
+        <StorageErrorNotice message={storageError} onRetry={() => void retryStorage()} />
+      </AppScreen>
+    );
+  }
 
   return (
     <AppScreen>
@@ -20,7 +43,8 @@ export default function ProjectionScreen() {
           <Feather name="info" size={19} color={colors.primary} />
         </View>
         <Text style={styles.infoText}>
-          La proyección usa el promedio diario de las ventas registradas durante los últimos 30 días.
+          Últimos 30 días calendario hasta hoy. Promedio móvil simple: total ÷ 30; proyección:
+          promedio × 7, redondeada a unidades enteras. Es una estimación, no una garantía.
         </Text>
       </View>
 
@@ -49,6 +73,9 @@ export default function ProjectionScreen() {
                   muted={!analysis.hasSales}
                 />
               </View>
+              <Text style={styles.dataNote}>
+                {analysis.recordCount} {analysis.recordCount === 1 ? 'registro' : 'registros'} considerados.
+              </Text>
               {analysis.hasSales ? (
                 <View style={styles.purchaseRow}>
                   <Text style={styles.purchaseLabel}>Unidades sugeridas para comprar</Text>
@@ -58,7 +85,7 @@ export default function ProjectionScreen() {
                 <View style={styles.emptyAnalysis}>
                   <Feather name="clock" size={15} color={colors.mutedForeground} />
                   <Text style={styles.emptyAnalysisText}>
-                    Registra ventas de este producto para generar una proyección.
+                    Sin ventas registradas en el periodo. Registra una venta para generar una estimación.
                   </Text>
                 </View>
               )}
@@ -87,6 +114,7 @@ function Metric({ label, value, muted = false }: { label: string; value: string;
 
 function makeStyles(colors: ReturnType<typeof useColors>) {
   return StyleSheet.create({
+    loadingScreen: { alignItems: 'center', justifyContent: 'center' },
     infoBanner: {
       alignItems: 'center',
       backgroundColor: colors.secondary,
@@ -128,6 +156,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     metricLabel: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },
     metricValue: { color: colors.foreground, fontFamily: 'Inter_700Bold', fontSize: 17, marginTop: 5 },
     metricValueMuted: { color: colors.mutedForeground, fontFamily: 'Inter_600SemiBold', fontSize: 14, marginTop: 8 },
+    dataNote: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 11, marginTop: 12 },
     purchaseRow: {
       alignItems: 'center',
       backgroundColor: colors.accent,
