@@ -14,6 +14,7 @@ import {
 import {
   filterSales,
   formatDate,
+  getProductDisplayName,
   type PeriodFilter,
   type ProductFilter,
   type ProductId,
@@ -27,20 +28,26 @@ export default function HistoryScreen() {
   const { sales, products, deleteSale, isHydrated, storageError, retryStorage } = useSales();
   const [productFilter, setProductFilter] = useState<ProductFilter>('all');
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'real' | 'test'>('all');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const productNames = useMemo(
     () =>
       new Map(
         products.map((product) => [
           product.id,
-          product.name.trim() || `Producto ${product.id.slice(-1)}`,
+          getProductDisplayName(product.id, products, sales),
         ]),
       ),
-    [products],
+    [products, sales],
   );
   const filteredSales = useMemo(
-    () => filterSales(sales, productFilter, periodFilter),
-    [periodFilter, productFilter, sales],
+    () =>
+      filterSales(sales, productFilter, periodFilter).filter((sale) => {
+        if (sourceFilter === 'test') return sale.origin === 'test';
+        if (sourceFilter === 'real') return sale.origin !== 'test';
+        return true;
+      }),
+    [periodFilter, productFilter, sales, sourceFilter],
   );
 
   function confirmDelete() {
@@ -68,6 +75,13 @@ export default function HistoryScreen() {
       <PageHeader
         title="Historial"
         subtitle={`${filteredSales.length} de ${sales.length} registros`}
+      />
+      <ActionButton
+        disabled={!isHydrated || !!storageError}
+        icon="download"
+        label="Importar datos de prueba"
+        onPress={() => router.push('/test-data')}
+        variant="secondary"
       />
 
       {storageError ? (
@@ -109,6 +123,16 @@ export default function HistoryScreen() {
               <FilterChip label="7 días" selected={periodFilter === '7'} onPress={() => setPeriodFilter('7')} />
               <FilterChip label="30 días" selected={periodFilter === '30'} onPress={() => setPeriodFilter('30')} />
             </View>
+            <SectionLabel>Origen</SectionLabel>
+            <View style={styles.filterOptions}>
+              <FilterChip label="Todos" selected={sourceFilter === 'all'} onPress={() => setSourceFilter('all')} />
+              <FilterChip label="Ventas" selected={sourceFilter === 'real'} onPress={() => setSourceFilter('real')} />
+              <FilterChip
+                label="Datos de prueba"
+                selected={sourceFilter === 'test'}
+                onPress={() => setSourceFilter('test')}
+              />
+            </View>
           </View>
 
           {filteredSales.length === 0 ? (
@@ -140,6 +164,11 @@ export default function HistoryScreen() {
                   <View style={styles.saleCopy}>
                     <Text style={styles.productName}>{productNames.get(sale.productId) ?? 'Producto'}</Text>
                     <Text style={styles.saleDate}>{formatDate(sale.date)}</Text>
+                    {sale.origin === 'test' ? (
+                      <View style={styles.testBadge}>
+                        <Text style={styles.testBadgeText}>DATOS DE PRUEBA</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <View style={styles.saleActions}>
                     <View style={styles.quantity}>
@@ -318,6 +347,15 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     saleCopy: { flex: 1, minWidth: 65 },
     productName: { color: colors.foreground, fontFamily: 'Inter_600SemiBold', fontSize: 15 },
     saleDate: { color: colors.mutedForeground, fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 4 },
+    testBadge: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.secondary,
+      borderRadius: 7,
+      marginTop: 5,
+      paddingHorizontal: 7,
+      paddingVertical: 3,
+    },
+    testBadgeText: { color: colors.secondaryForeground, fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 0.4 },
     saleActions: { alignItems: 'flex-end', gap: 5 },
     quantity: { alignItems: 'flex-end' },
     quantityValue: { color: colors.foreground, fontFamily: 'Inter_700Bold', fontSize: 19 },

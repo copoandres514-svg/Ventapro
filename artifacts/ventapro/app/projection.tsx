@@ -1,13 +1,18 @@
 import { Feather } from '@expo/vector-icons';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppScreen, LoadingState, PageHeader, StorageErrorNotice } from '@/components/Ui';
-import { calculateProductAnalysis, getConfiguredProducts, useSales } from '@/context/SalesContext';
+import {
+  calculateProductAnalysis,
+  getProductDisplayName,
+  useSales,
+} from '@/context/SalesContext';
 import { useColors } from '@/hooks/useColors';
 
 export default function ProjectionScreen() {
   const colors = useColors();
   const styles = makeStyles(colors);
+  const [analysisSource, setAnalysisSource] = useState<'all' | 'test'>('all');
   const {
     products: allProducts,
     sales,
@@ -15,7 +20,13 @@ export default function ProjectionScreen() {
     storageError,
     retryStorage,
   } = useSales();
-  const products = getConfiguredProducts(allProducts);
+  const testSales = sales.filter((sale) => sale.origin === 'test');
+  const products = allProducts.filter(
+    (product) =>
+      product.name.trim().length > 0 ||
+      testSales.some((sale) => sale.productId === product.id),
+  );
+  const analysisSales = analysisSource === 'test' ? testSales : sales;
 
   if (!isHydrated) {
     return (
@@ -38,6 +49,24 @@ export default function ProjectionScreen() {
     <AppScreen>
       <PageHeader title="Proyección" subtitle="Resumen de los últimos 30 días." />
 
+      {testSales.length > 0 ? (
+        <View style={styles.sourceSection}>
+          <Text style={styles.sourceLabel}>Origen de los datos</Text>
+          <View style={styles.sourceOptions}>
+            <SourceChip
+              label="Todas las ventas"
+              selected={analysisSource === 'all'}
+              onPress={() => setAnalysisSource('all')}
+            />
+            <SourceChip
+              label={`Solo prueba · ${testSales.length}`}
+              selected={analysisSource === 'test'}
+              onPress={() => setAnalysisSource('test')}
+            />
+          </View>
+        </View>
+      ) : null}
+
       <View style={styles.infoBanner}>
         <View style={styles.infoIcon}>
           <Feather name="info" size={19} color={colors.primary} />
@@ -50,7 +79,7 @@ export default function ProjectionScreen() {
 
       <View style={styles.cards}>
         {products.map((product) => {
-          const analysis = calculateProductAnalysis(product.id, sales);
+          const analysis = calculateProductAnalysis(product.id, analysisSales);
 
           return (
             <View key={product.id} style={styles.productCard}>
@@ -58,7 +87,9 @@ export default function ProjectionScreen() {
                 <View style={styles.productIcon}>
                   <Feather name="package" size={20} color={colors.primary} />
                 </View>
-                <Text style={styles.productTitle}>{product.name}</Text>
+                <Text style={styles.productTitle}>
+                  {getProductDisplayName(product.id, allProducts, analysisSales)}
+                </Text>
               </View>
               <View style={styles.divider} />
               <View style={styles.metricRow}>
@@ -97,6 +128,29 @@ export default function ProjectionScreen() {
   );
 }
 
+function SourceChip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = makeStyles(colors);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.sourceChip, selected && styles.sourceChipSelected]}
+    >
+      <Text style={[styles.sourceChipText, selected && styles.sourceChipTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function formatAverage(value: number) {
   return value.toFixed(1).replace('.', ',');
 }
@@ -132,6 +186,26 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       width: 38,
     },
     infoText: { color: colors.secondaryForeground, flex: 1, fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
+    sourceSection: { gap: 8, marginTop: -9 },
+    sourceLabel: { color: colors.mutedForeground, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+    sourceOptions: {
+      backgroundColor: colors.muted,
+      borderRadius: 12,
+      flexDirection: 'row',
+      gap: 5,
+      padding: 4,
+    },
+    sourceChip: {
+      alignItems: 'center',
+      borderRadius: 9,
+      flex: 1,
+      justifyContent: 'center',
+      minHeight: 38,
+      paddingHorizontal: 8,
+    },
+    sourceChipSelected: { backgroundColor: colors.card },
+    sourceChipText: { color: colors.mutedForeground, fontFamily: 'Inter_500Medium', fontSize: 12 },
+    sourceChipTextSelected: { color: colors.foreground, fontFamily: 'Inter_700Bold' },
     cards: { gap: 13, marginTop: 24 },
     productCard: {
       backgroundColor: colors.card,

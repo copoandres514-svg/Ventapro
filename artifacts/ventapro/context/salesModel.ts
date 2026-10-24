@@ -10,6 +10,9 @@ export type Sale = {
   productId: ProductId;
   date: string;
   quantity: number;
+  origin?: 'test';
+  testDatasetId?: string;
+  productNameSnapshot?: string;
 };
 
 export const PRODUCTS: Product[] = [
@@ -45,7 +48,14 @@ export function isValidSale(value: unknown): value is Sale {
     PRODUCT_IDS.has(sale.productId as ProductId) &&
     isValidIsoDate(sale.date) &&
     Number.isInteger(sale.quantity) &&
-    (sale.quantity ?? 0) > 0
+    (sale.quantity ?? 0) > 0 &&
+    (sale.origin === undefined
+      ? sale.testDatasetId === undefined && sale.productNameSnapshot === undefined
+      : sale.origin === 'test' &&
+        typeof sale.testDatasetId === 'string' &&
+        sale.testDatasetId.trim().length > 0 &&
+        typeof sale.productNameSnapshot === 'string' &&
+        sale.productNameSnapshot.trim().length > 0)
   );
 }
 
@@ -111,6 +121,23 @@ export function parseStoredProducts(raw: string | null): Product[] {
 
 export function getConfiguredProducts(products: Product[]) {
   return products.filter((product) => product.name.trim().length > 0);
+}
+
+export function getProductDisplayName(productId: ProductId, products: Product[], sales: Sale[]) {
+  const product = products.find((entry) => entry.id === productId);
+  const configuredName = product?.name.trim() ?? '';
+  const defaultName = `Producto ${productId.slice(-1)}`;
+  const testName = sales.find(
+    (sale) =>
+      sale.productId === productId &&
+      sale.origin === 'test' &&
+      typeof sale.productNameSnapshot === 'string',
+  )?.productNameSnapshot;
+
+  if (!configuredName || configuredName === defaultName) {
+    return testName?.trim() || configuredName || defaultName;
+  }
+  return configuredName;
 }
 
 export function getTodayIso() {
@@ -205,11 +232,18 @@ export function addSaleToHistory(sales: Sale[], sale: Sale) {
 export function updateSaleInHistory(
   sales: Sale[],
   saleId: string,
-  updates: Pick<Sale, 'productId' | 'date' | 'quantity'>,
+  updates: Pick<Sale, 'productId' | 'date' | 'quantity' | 'productNameSnapshot'>,
 ) {
   const existingSale = sales.find((sale) => sale.id === saleId);
   if (!existingSale) throw new Error('No se encontró la venta que intentas editar.');
   const updatedSale = { ...existingSale, ...updates };
+  if (existingSale.origin === 'test' && updates.productId !== existingSale.productId) {
+    const nextProductName = updates.productNameSnapshot?.trim();
+    if (!nextProductName) {
+      throw new Error('Selecciona el nombre del producto para conservar la etiqueta de prueba.');
+    }
+    updatedSale.productNameSnapshot = nextProductName;
+  }
   if (!isValidSale(updatedSale)) {
     throw new Error('Revisa el producto, la fecha y la cantidad antes de guardar.');
   }

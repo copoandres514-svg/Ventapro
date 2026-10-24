@@ -13,6 +13,7 @@ import {
   deleteSaleFromHistory,
   filterSales,
   getConfiguredProducts,
+  getProductDisplayName,
   PRODUCTS,
   type Product,
   type ProductAnalysis,
@@ -21,10 +22,13 @@ import {
   updateSaleInHistory,
 } from '@/context/salesModel';
 import {
+  backupAndImportTestSales,
   loadSalesData,
   saveProducts as persistProducts,
   saveSales,
+  type TestSalesImportResult,
 } from '@/context/salesRepository';
+import { TEST_SALES_FIXTURE } from '@/context/testSalesFixture';
 
 export {
   addSaleToHistory,
@@ -33,6 +37,7 @@ export {
   filterSales,
   formatDate,
   getConfiguredProducts,
+  getProductDisplayName,
   getTodayIso,
   isWithinLast30Days,
   isWithinLastNDays,
@@ -56,9 +61,13 @@ type SalesContextValue = {
   storageError: string | null;
   retryStorage: () => Promise<void>;
   addSale: (sale: Omit<Sale, 'id'>) => Promise<void>;
-  updateSale: (saleId: string, updates: Pick<Sale, 'productId' | 'date' | 'quantity'>) => Promise<void>;
+  updateSale: (
+    saleId: string,
+    updates: Pick<Sale, 'productId' | 'date' | 'quantity' | 'productNameSnapshot'>,
+  ) => Promise<void>;
   deleteSale: (saleId: string) => Promise<void>;
   saveProducts: (nextProducts: Product[]) => Promise<void>;
+  importTestData: () => Promise<TestSalesImportResult>;
 };
 
 const SalesContext = createContext<SalesContextValue | null>(null);
@@ -131,7 +140,10 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateSale = useCallback(
-    async (saleId: string, updates: Pick<Sale, 'productId' | 'date' | 'quantity'>) => {
+    async (
+      saleId: string,
+      updates: Pick<Sale, 'productId' | 'date' | 'quantity' | 'productNameSnapshot'>,
+    ) => {
       return persistSales((currentSales) => {
         return updateSaleInHistory(currentSales, saleId, updates);
       });
@@ -147,6 +159,25 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
     },
     [persistSales],
   );
+
+  const importTestData = useCallback(() => {
+    const operation = salesMutationQueue.current.then(async () => {
+      if (!isHydrated || storageError) {
+        throw new Error(
+          'No se pueden importar datos hasta confirmar que el historial se cargó correctamente.',
+        );
+      }
+      const result = await backupAndImportTestSales(AsyncStorage, TEST_SALES_FIXTURE);
+      salesRef.current = result.sales;
+      if (isMountedRef.current) setSales(result.sales);
+      return result;
+    });
+    salesMutationQueue.current = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    return operation;
+  }, [isHydrated, storageError]);
 
   const saveProducts = useCallback(
     async (nextProducts: Product[]) => {
@@ -176,11 +207,13 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
       addSale,
       updateSale,
       deleteSale,
+      importTestData,
       saveProducts,
     }),
     [
       addSale,
       deleteSale,
+      importTestData,
       isHydrated,
       products,
       retryStorage,

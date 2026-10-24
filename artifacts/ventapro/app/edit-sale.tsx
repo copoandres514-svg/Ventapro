@@ -15,6 +15,7 @@ import {
 import {
   formatDate,
   getConfiguredProducts,
+  getProductDisplayName,
   getTodayIso,
   parseSaleDate,
   type Product,
@@ -62,10 +63,10 @@ export default function EditSaleScreen() {
     );
   }
 
-  return <EditSaleForm key={sale.id} sale={sale} products={products} />;
+  return <EditSaleForm key={sale.id} sale={sale} products={products} sales={sales} />;
 }
 
-function EditSaleForm({ sale, products }: { sale: Sale; products: Product[] }) {
+function EditSaleForm({ sale, products, sales }: { sale: Sale; products: Product[]; sales: Sale[] }) {
   const colors = useColors();
   const styles = makeStyles(colors);
   const { updateSale } = useSales();
@@ -74,11 +75,18 @@ function EditSaleForm({ sale, products }: { sale: Sale; products: Product[] }) {
   const [quantity, setQuantity] = useState(String(sale.quantity));
   const [isSaving, setIsSaving] = useState(false);
   const configuredProducts = getConfiguredProducts(products);
-  const options = configuredProducts.some((product) => product.id === sale.productId)
-    ? configuredProducts
+  const displayProducts = configuredProducts.map((product) => ({
+    ...product,
+    name: getProductDisplayName(product.id, products, sales),
+  }));
+  const options = displayProducts.some((product) => product.id === sale.productId)
+    ? displayProducts
     : [
-        ...configuredProducts,
-        { id: sale.productId, name: `Producto ${sale.productId.slice(-1)}` },
+        ...displayProducts,
+        {
+          id: sale.productId,
+          name: getProductDisplayName(sale.productId, products, sales),
+        },
       ];
 
   async function handleSave() {
@@ -100,6 +108,9 @@ function EditSaleForm({ sale, products }: { sale: Sale; products: Product[] }) {
         productId,
         date: parsedDate,
         quantity: parsedQuantity,
+        ...(sale.origin === 'test'
+          ? { productNameSnapshot: getProductDisplayName(productId, products, sales) }
+          : {}),
       });
       Alert.alert('Venta actualizada', 'Los cambios se guardaron correctamente.', [
         { text: 'Continuar', onPress: () => router.replace('/history') },
